@@ -18,7 +18,7 @@ enum layers {
 static bool esc_loop_active = false;
 static uint32_t esc_timer = 0;
 
-// Definición del Combo M1 (F13) + M2 (F14)
+// Definición del Combo M1 (KC_F13) + M2 (KC_F14)
 enum combos {
     M1_M2_ESC_LOOP
 };
@@ -46,22 +46,31 @@ void matrix_scan_user(void) {
     }
 }
 
-// Iluminación por defecto: reactiva al pulsar teclas
+// Iluminación por defecto al encender: reactiva al pulsar teclas
 void keyboard_post_init_user(void) {
+    rgb_matrix_enable_noeeprom();
     rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_REACTIVE_SIMPLE);
+    rgb_matrix_sethsv_noeeprom(128, 255, 255); // Tono Cyan para las pulsaciones reactivas
 }
 
-// Cambio de color al entrar/salir de Modo NX (M4)
+// Cambio de modo RGB al entrar/salir de Modo NX (M4)
 layer_state_t layer_state_set_user(layer_state_t state) {
     if (get_highest_layer(state) == _NX) {
-        // Azul Cyan uniforme (Hue 128, Sat 255, Val 255)
         rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
         rgb_matrix_sethsv_noeeprom(128, 255, 255);
     } else {
-        // Vuelve al modo reactivo donde se encienden y apagan al pulsar
         rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_REACTIVE_SIMPLE);
+        rgb_matrix_sethsv_noeeprom(128, 255, 255);
     }
     return state;
+}
+
+// Fuerza el color Azul Cyan puro (R=0, G=255, B=255) en todo el teclado cuando está en Modo NX
+bool rgb_matrix_indicators_user(void) {
+    if (get_highest_layer(layer_state) == _NX) {
+        rgb_matrix_set_color_all(0, 255, 255);
+    }
+    return false;
 }
 
 // Función para mantener clic central del ratón y arrastrar en NX
@@ -176,4 +185,3 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,              _______,            _______,
         TG(_NX),  _______,  _______,  _______,                                _______,                                _______,  _______,  _______,    _______,  _______,  _______,  _______),
 };
- 
