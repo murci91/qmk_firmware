@@ -1,9 +1,9 @@
-name: Build Keychron Q3 Pro NX
+name: Build Keychron Q3 Pro SE NX
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'keyboards/keychron/q3_pro/iso_encoder/keymaps/nx_custom/**'
+      - 'keyboards/keychron/q3_pro/iso_encoder_se/keymaps/nx_custom/**'
 
 jobs:
   build:
@@ -19,10 +19,10 @@ jobs:
           qmk setup -H $PWD -y
 
       - name: Compile firmware
-        run: qmk compile -kb keychron/q3_pro/iso_encoder -km nx_custom
+        run: qmk compile -kb keychron/q3_pro/iso_encoder_se -km nx_custom
 
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
-          name: keychron_q3_pro_iso_nx
+          name: keychron_q3_pro_se_iso_nx
           path: '*.bin'
