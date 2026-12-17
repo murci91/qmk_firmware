@@ -14,29 +14,49 @@ enum layers {
     _NX
 };
 
-// Variables para el bucle de ESC cada 20 segundos
+static bool m1_held = false;
+static bool m2_held = false;
 static bool esc_loop_active = false;
 static uint32_t esc_timer = 0;
 
-// Definición del Combo M1 (KC_F13) + M2 (KC_F14)
-enum combos {
-    M1_M2_ESC_LOOP
-};
+void update_rgb_for_current_state(void) {
+    if (esc_loop_active) {
+        rgb_matrix_mode_noeeprom(RGB_MATRIX_BREATHING);
+        rgb_matrix_sethsv_noeeprom(20, 255, 255);
+    } else if (get_highest_layer(layer_state) == _NX) {
+        rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
+        rgb_matrix_sethsv_noeeprom(128, 255, 255);
+    } else {
+        rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_REACTIVE_SIMPLE);
+        rgb_matrix_sethsv_noeeprom(0, 0, 255);
+    }
+}
 
-const uint16_t PROGMEM m1_m2_combo[] = {KC_F13, KC_F14, COMBO_END};
-
-combo_t key_combos[] = {
-    [M1_M2_ESC_LOOP] = COMBO_ACTION(m1_m2_combo),
-};
-
-void process_combo_event(uint16_t combo_index, bool pressed) {
-    if (combo_index == M1_M2_ESC_LOOP && pressed) {
-        esc_loop_active = !esc_loop_active;
-        if (esc_loop_active) {
-            esc_timer = timer_read32();
-            tap_code(KC_ESC); // Manda el primer ESC al instante
+bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    if (keycode == KC_F13) {
+        m1_held = record->event.pressed;
+        if (m1_held && m2_held) {
+            esc_loop_active = !esc_loop_active;
+            if (esc_loop_active) {
+                esc_timer = timer_read32();
+                tap_code(KC_ESC);
+            }
+            update_rgb_for_current_state();
+            return false;
+        }
+    } else if (keycode == KC_F14) {
+        m2_held = record->event.pressed;
+        if (m1_held && m2_held) {
+            esc_loop_active = !esc_loop_active;
+            if (esc_loop_active) {
+                esc_timer = timer_read32();
+                tap_code(KC_ESC);
+            }
+            update_rgb_for_current_state();
+            return false;
         }
     }
+    return true;
 }
 
 void matrix_scan_user(void) {
@@ -46,61 +66,44 @@ void matrix_scan_user(void) {
     }
 }
 
-// Iluminación por defecto al encender: reactiva en BLANCO al pulsar teclas
 void keyboard_post_init_user(void) {
-    rgb_matrix_enable_noeeprom();
-    rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_REACTIVE_SIMPLE);
-    rgb_matrix_sethsv_noeeprom(0, 0, 255); // Blanco puro (Hue 0, Sat 0, Val 255)
+    rgb_matrix_enable();
+    rgb_matrix_mode(RGB_MATRIX_SOLID_REACTIVE_SIMPLE);
+    rgb_matrix_sethsv(0, 0, 255);
 }
 
-// Cambio de modo RGB al entrar/salir de Modo NX (M4)
 layer_state_t layer_state_set_user(layer_state_t state) {
-    if (get_highest_layer(state) == _NX) {
-        rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
-        rgb_matrix_sethsv_noeeprom(128, 255, 255);
-    } else {
-        rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_REACTIVE_SIMPLE);
-        rgb_matrix_sethsv_noeeprom(0, 0, 255); // Vuelve a reactivo en blanco puro
+    if (!esc_loop_active) {
+        if (get_highest_layer(state) == _NX) {
+            rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
+            rgb_matrix_sethsv_noeeprom(128, 255, 255);
+        } else {
+            rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_REACTIVE_SIMPLE);
+            rgb_matrix_sethsv_noeeprom(0, 0, 255);
+        }
     }
     return state;
 }
 
-// Fuerza el color Azul Cyan puro (R=0, G=255, B=255) en todo el teclado cuando está en Modo NX
-void housekeeping_task_user(void) {
-    if (get_highest_layer(layer_state) == _NX) {
-        rgb_matrix_set_color_all(0, 255, 255);
-    }
-}
-
-// Función para mantener clic central del ratón y arrastrar en NX
-#define NX_ROTATE_STEP 25
+#define NX_ROTATE_STEP 35
 
 void nx_mouse_rotate(int8_t x, int8_t y) {
     report_mouse_t report = {0};
-    
-    // 1. Pulsa botón central del ratón (MB3)
     report.buttons = MOUSE_BTN3;
     host_mouse_send(&report);
-    wait_ms(12);
-    
-    // 2. Mueve el ratón manteniendo botón central pulsado
+    wait_ms(15);
     report.x = x;
     report.y = y;
     host_mouse_send(&report);
-    wait_ms(12);
-    
-    // 3. Suelta el botón central y detiene movimiento
+    wait_ms(15);
     report.buttons = 0;
     report.x = 0;
     report.y = 0;
     host_mouse_send(&report);
 }
 
-// Control de la ruleta superior izquierda
 bool encoder_update_user(uint8_t index, bool clockwise) {
     uint8_t highest_layer = get_highest_layer(layer_state);
-
-    // En capas Fn (MAC_FN o WIN_FN) mantiene el brillo RGB de fábrica
     if (highest_layer == MAC_FN || highest_layer == WIN_FN) {
         if (clockwise) {
             rgb_matrix_increase_val();
@@ -109,31 +112,21 @@ bool encoder_update_user(uint8_t index, bool clockwise) {
         }
         return false;
     }
-
-    // En Modo NX (activado con M4)
     if (highest_layer == _NX) {
         uint8_t mods = get_mods();
-
         if (mods & MOD_MASK_CTRL) {
-            // Ctrl + Ruleta -> Eje Y (arrastre vertical con botón central)
             del_mods(MOD_MASK_CTRL);
-            nx_mouse_rotate(0, clockwise ? NX_ROTATE_STEP : -NX_ROTATE_STEP);
+            nx_mouse_rotate(0, clockwise ? -NX_ROTATE_STEP : NX_ROTATE_STEP);
             set_mods(mods);
-        } 
-        else if (mods & MOD_MASK_SHIFT) {
-            // Shift + Ruleta -> Eje Z (envía Ctrl+Alt+Izq/Der para asignar en NX)
+        } else if (mods & MOD_MASK_SHIFT) {
             del_mods(MOD_MASK_SHIFT);
             tap_code16(clockwise ? LCTL(LALT(KC_RGHT)) : LCTL(LALT(KC_LEFT)));
             set_mods(mods);
-        } 
-        else {
-            // Ruleta sola -> Eje X (arrastre horizontal con botón central)
+        } else {
             nx_mouse_rotate(clockwise ? NX_ROTATE_STEP : -NX_ROTATE_STEP, 0);
         }
         return false;
     }
-
-    // En capas normales (MAC_BASE / WIN_BASE) -> Volumen
     if (clockwise) {
         tap_code(KC_VOLU);
     } else {
@@ -141,7 +134,6 @@ bool encoder_update_user(uint8_t index, bool clockwise) {
     }
     return false;
 }
-
 // clang-format off
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [MAC_BASE] = LAYOUT_93_iso(
