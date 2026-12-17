@@ -1,0 +1,28 @@
+name: Build Keychron Q3 Pro NX
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'keyboards/keychron/q3_pro/iso_encoder/keymaps/nx_custom/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up QMK
+        run: |
+          python3 -m pip install qmk
+          qmk setup -H $PWD -y
+
+      - name: Compile firmware
+        run: qmk compile -kb keychron/q3_pro/iso_encoder -km nx_custom
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: keychron_q3_pro_iso_nx
+          path: '*.bin'
