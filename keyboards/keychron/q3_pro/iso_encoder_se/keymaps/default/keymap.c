@@ -46,11 +46,11 @@ void matrix_scan_user(void) {
     }
 }
 
-// Iluminación por defecto al encender: reactiva al pulsar teclas
+// Iluminación por defecto al encender: reactiva en BLANCO al pulsar teclas
 void keyboard_post_init_user(void) {
     rgb_matrix_enable_noeeprom();
     rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_REACTIVE_SIMPLE);
-    rgb_matrix_sethsv_noeeprom(128, 255, 255); // Tono Cyan para las pulsaciones reactivas
+    rgb_matrix_sethsv_noeeprom(0, 0, 255); // Blanco puro (Hue 0, Sat 0, Val 255)
 }
 
 // Cambio de modo RGB al entrar/salir de Modo NX (M4)
@@ -60,7 +60,7 @@ layer_state_t layer_state_set_user(layer_state_t state) {
         rgb_matrix_sethsv_noeeprom(128, 255, 255);
     } else {
         rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_REACTIVE_SIMPLE);
-        rgb_matrix_sethsv_noeeprom(128, 255, 255);
+        rgb_matrix_sethsv_noeeprom(0, 0, 255); // Vuelve a reactivo en blanco puro
     }
     return state;
 }
@@ -71,7 +71,6 @@ void housekeeping_task_user(void) {
         rgb_matrix_set_color_all(0, 255, 255);
     }
 }
-
 
 // Función para mantener clic central del ratón y arrastrar en NX
 #define NX_ROTATE_STEP 25
