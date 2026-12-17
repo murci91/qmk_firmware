@@ -66,12 +66,12 @@ layer_state_t layer_state_set_user(layer_state_t state) {
 }
 
 // Fuerza el color Azul Cyan puro (R=0, G=255, B=255) en todo el teclado cuando está en Modo NX
-bool rgb_matrix_indicators_user(void) {
+void housekeeping_task_user(void) {
     if (get_highest_layer(layer_state) == _NX) {
         rgb_matrix_set_color_all(0, 255, 255);
     }
-    return false;
 }
+
 
 // Función para mantener clic central del ratón y arrastrar en NX
 #define NX_ROTATE_STEP 25
