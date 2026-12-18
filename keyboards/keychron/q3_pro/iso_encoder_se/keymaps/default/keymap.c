@@ -157,7 +157,7 @@ bool lpm_is_permitted(void) {
 
 void matrix_scan_user(void) {
     if (esc_loop_active) {
-        last_input_activity_trigger(); // Reinicia el contador de inactividad de Keychron (mantiene LEDs y BT activos)
+        last_matrix_activity_trigger(); // Reinicia el contador de inactividad de Keychron (mantiene LEDs y BT activos)
         if (timer_elapsed32(esc_timer) >= 20000) {
             tap_code(KC_ESC);
             esc_timer = timer_read32();
