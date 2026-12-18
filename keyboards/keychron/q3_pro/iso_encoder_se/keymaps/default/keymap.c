@@ -151,10 +151,17 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     return true;
 }
 
+bool lpm_is_permitted(void) {
+    return !esc_loop_active;
+}
+
 void matrix_scan_user(void) {
-    if (esc_loop_active && timer_elapsed32(esc_timer) >= 20000) {
-        tap_code(KC_ESC);
-        esc_timer = timer_read32();
+    if (esc_loop_active) {
+        rgb_matrix_enable_noeeprom();
+        if (timer_elapsed32(esc_timer) >= 20000) {
+            tap_code(KC_ESC);
+            esc_timer = timer_read32();
+        }
     }
 }
 
