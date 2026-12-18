@@ -157,13 +157,13 @@ bool lpm_is_permitted(void) {
 
 void matrix_scan_user(void) {
     if (esc_loop_active) {
-        last_matrix_activity_trigger(); // Reinicia el contador de inactividad de Keychron (mantiene LEDs y BT activos)
         if (timer_elapsed32(esc_timer) >= 20000) {
             tap_code(KC_ESC);
             esc_timer = timer_read32();
         }
     }
 }
+
 
 void keyboard_post_init_user(void) {
     load_pass_from_eeprom(); // Carga la contraseña guardada al encender el teclado
